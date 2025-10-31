@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Blockchain RL Anomaly Detector</title>
+  <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0d1117; color: #eee; }
+    h1 { color: #00e676; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1em; }
+    th, td { border: 1px solid #333; padding: 6px; text-align: center; }
+    tr:nth-child(even) { background: #1e1e1e; }
+    .flagged { background: #ff1744; color: white; }
+  </style>
+</head>
+<body>
+  <h1>🚀 Blockchain RL-based Anomaly Detector</h1>
+  <div id="stats">
+    Processed TX: <span id="processed">0</span> |
+    Flagged Anomalies: <span id="alerts">0</span>
+  </div>
+
+  <h2>Recent Alerts</h2>
+  <table id="alertsTable">
+    <thead>
+      <tr>
+        <th>Hash</th>
+        <th>To</th>
+        <th>Value (ETH)</th>
+        <th>Rec. Error</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const socket = io();
+    socket.on("connect", () => console.log("Connected to backend"));
+
+    socket.on("stats", data => {
+      document.getElementById("processed").innerText = data.processed;
+      document.getElementById("alerts").innerText = data.alerts;
+    });
+
+    socket.on("new_alert", tx => {
+      const row = document.createElement("tr");
+      row.classList.add("flagged");
+      row.innerHTML = `
+        <td>${tx.hash}</td>
+        <td>${tx.to}</td>
+        <td>${tx.value.toFixed(4)}</td>
+        <td>${tx.rec_err}</td>
+        <td>${tx.action}</td>`;
+      document.querySelector("#alertsTable tbody").prepend(row);
+    });
+  </script>
+</body>
+</html>

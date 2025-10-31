@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RL Anomaly Detector — Dashboard</title>
+    <style>
+      body { font-family: Inter, system-ui, Arial; margin: 12px; background:#0f172a; color:#e6eef8 }
+      .tx { display:flex; gap:12px; padding:8px; border-radius:6px; margin-bottom:6px; align-items:center }
+      .tx.pass { background:#052e16 }
+      .tx.watch { background:#3b2d07 }
+      .tx.flag { background:#3b0b0b }
+      .badge { padding:6px 8px; border-radius:6px; font-weight:600 }
+      .small { font-size:12px; opacity:0.8 }
+      #list { max-height:480px; overflow:auto; }
+      header { display:flex; justify-content:space-between; align-items:center }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h2>RL Anomaly Detector — Live Demo</h2>
+      <div class="small">ws: <span id="wsstat">disconnected</span></div>
+    </header>
+    <main>
+      <div id="list"></div>
+    </main>
+
+    <script>
+      const list = document.getElementById('list');
+      const wsstat = document.getElementById('wsstat');
+
+      const ws = new WebSocket('ws://localhost:8000/ws');
+      ws.onopen = () => { wsstat.textContent = 'connected' }
+      ws.onclose = () => { wsstat.textContent = 'closed' }
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'infer') {
+            addTx(msg.data)
+          } else if (msg.type === 'inspect') {
+            addInspect(msg.data)
+          }
+        } catch (e) { console.error(e) }
+      }
+
+      function addTx(d) {
+        const el = document.createElement('div');
+        el.className = 'tx ' + (d.action? 'flag' : (d.rec_err>0.2? 'watch':'pass'));
+        el.innerHTML = `<div style="min-width:120px"><strong>${d.tx_id}</strong><div class=small>${new Date(d.timestamp*1000).toLocaleTimeString()}</div></div>` +
+                       `<div style="flex:1">rec_err: ${d.rec_err.toFixed(3)} novelty: ${d.novelty.toFixed(2)}</div>` +
+                       `<div><span class="badge">${d.action? 'INSPECT':'PASS'}</span></div>`;
+        list.insertBefore(el, list.firstChild);
+        // trim
+        while (list.childNodes.length > 200) list.removeChild(list.lastChild);
+      }
+
+      function addInspect(data) {
+        const el = document.createElement('div');
+        el.className = 'tx flag';
+        el.innerHTML = `<div><strong>Inspect: ${data.tx_id}</strong></div><div class=small>label: ${data.label}</div>`;
+        list.insertBefore(el, list.firstChild);
+      }
+    </script>
+  </body>
+</html>
